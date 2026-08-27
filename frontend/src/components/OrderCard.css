@@ -1,0 +1,43 @@
+.order-card {
+  margin-bottom: var(--spacing-md);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.order-id {
+  font-size: 1.125rem;
+  margin-bottom: var(--spacing-xs);
+}
+
+.order-date,
+.order-user {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.order-items {
+  list-style: none;
+  margin-bottom: var(--spacing-md);
+}
+
+.order-items li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-xs) 0;
+  font-size: 0.9375rem;
+}
+
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  font-size: 1.125rem;
+}

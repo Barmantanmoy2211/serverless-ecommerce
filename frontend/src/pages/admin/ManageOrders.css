@@ -1,0 +1,45 @@
+.admin-order-item {
+  margin-bottom: var(--spacing-lg);
+}
+
+.status-control {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: calc(-1 * var(--spacing-md));
+  margin-bottom: var(--spacing-lg);
+  padding: 0 var(--spacing-md) var(--spacing-md);
+}
+
+.status-control label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.status-control select {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-table th {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.admin-table tbody tr:hover {
+  background: var(--color-bg);
+}

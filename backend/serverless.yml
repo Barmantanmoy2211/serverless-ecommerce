@@ -1,0 +1,149 @@
+'use strict';
+
+const service = 'shopsphere';
+
+module.exports = {
+  service,
+  frameworkVersion: '3',
+  plugins: ['serverless-dotenv-plugin', 'serverless-offline'],
+  provider: {
+    name: 'aws',
+    runtime: 'nodejs20.x',
+    stage: '${opt:stage, "dev"}',
+    region: '${opt:region, "us-east-1"}',
+    memorySize: 512,
+    timeout: 29,
+    environment: {
+      STAGE: '${self:provider.stage}',
+      JWT_SECRET: '${env:JWT_SECRET}',
+      JWT_EXPIRES_IN: '${env:JWT_EXPIRES_IN, "24h"}',
+      BCRYPT_ROUNDS: '${env:BCRYPT_ROUNDS, "10"}',
+      USERS_TABLE: '${self:custom.usersTable}',
+      CART_TABLE: '${self:custom.cartTable}',
+      PRODUCT_IMAGES_BUCKET: '${self:custom.productImagesBucket}',
+      DB_HOST: '${env:DB_HOST, ""}',
+      DB_PORT: '${env:DB_PORT, "5432"}',
+      DB_NAME: '${env:DB_NAME, "shopsphere"}',
+      DB_USER: '${env:DB_USER, "postgres"}',
+      DB_PASSWORD: '${env:DB_PASSWORD, ""}',
+      CORS_ORIGIN: '${env:CORS_ORIGIN, "http://localhost:5173"}',
+      DYNAMODB_ENDPOINT: '${env:DYNAMODB_ENDPOINT, ""}',
+      SKIP_S3: '${env:SKIP_S3, "false"}',
+    },
+    httpApi: {
+      cors: {
+        allowedOrigins: ['${env:CORS_ORIGIN, "http://localhost:5173"}'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        allowedMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      },
+    },
+    iam: {
+      role: {
+        statements: [
+          {
+            Effect: 'Allow',
+            Action: [
+              'dynamodb:GetItem',
+              'dynamodb:PutItem',
+              'dynamodb:UpdateItem',
+              'dynamodb:DeleteItem',
+              'dynamodb:Query',
+              'dynamodb:Scan',
+            ],
+            Resource: [
+              { 'Fn::GetAtt': ['UsersTable', 'Arn'] },
+              { 'Fn::Sub': '${UsersTable.Arn}/index/*' },
+              { 'Fn::GetAtt': ['CartTable', 'Arn'] },
+            ],
+          },
+          {
+            Effect: 'Allow',
+            Action: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'],
+            Resource: { 'Fn::Sub': 'arn:aws:s3:::${self:custom.productImagesBucket}/*' },
+          },
+          {
+            Effect: 'Allow',
+            Action: [
+              'logs:CreateLogGroup',
+              'logs:CreateLogStream',
+              'logs:PutLogEvents',
+            ],
+            Resource: '*',
+          },
+        ],
+      },
+    },
+  },
+  custom: {
+    usersTable: '${self:service}-users-${self:provider.stage}',
+    cartTable: '${self:service}-cart-${self:provider.stage}',
+    productImagesBucket: '${self:service}-product-images-${self:provider.stage}',
+    'serverless-offline': {
+      httpPort: 3001,
+      noPrependStageInUrl: true,
+    },
+  },
+  functions: {
+    api: {
+      handler: 'src/handler.main',
+      events: [
+        { httpApi: { method: 'ANY', path: '/{proxy+}' } },
+        { httpApi: { method: 'ANY', path: '/' } },
+      ],
+    },
+  },
+  resources: {
+    Resources: {
+      UsersTable: {
+        Type: 'AWS::DynamoDB::Table',
+        Properties: {
+          TableName: '${self:custom.usersTable}',
+          BillingMode: 'PAY_PER_REQUEST',
+          AttributeDefinitions: [
+            { AttributeName: 'userId', AttributeType: 'S' },
+            { AttributeName: 'email', AttributeType: 'S' },
+          ],
+          KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }],
+          GlobalSecondaryIndexes: [
+            {
+              IndexName: 'email-index',
+              KeySchema: [{ AttributeName: 'email', KeyType: 'HASH' }],
+              Projection: { ProjectionType: 'ALL' },
+            },
+          ],
+        },
+      },
+      CartTable: {
+        Type: 'AWS::DynamoDB::Table',
+        Properties: {
+          TableName: '${self:custom.cartTable}',
+          BillingMode: 'PAY_PER_REQUEST',
+          AttributeDefinitions: [
+            { AttributeName: 'userId', AttributeType: 'S' },
+            { AttributeName: 'productId', AttributeType: 'S' },
+          ],
+          KeySchema: [
+            { AttributeName: 'userId', KeyType: 'HASH' },
+            { AttributeName: 'productId', KeyType: 'RANGE' },
+          ],
+        },
+      },
+      ProductImagesBucket: {
+        Type: 'AWS::S3::Bucket',
+        Properties: {
+          BucketName: '${self:custom.productImagesBucket}',
+          CorsConfiguration: {
+            CorsRules: [
+              {
+                AllowedHeaders: ['*'],
+                AllowedMethods: ['GET', 'PUT', 'POST'],
+                AllowedOrigins: ['${env:CORS_ORIGIN, "http://localhost:5173"}'],
+                MaxAge: 3000,
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
+};
